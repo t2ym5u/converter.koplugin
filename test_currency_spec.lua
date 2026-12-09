@@ -66,3 +66,69 @@ describe("currency", function()
         for _, c in ipairs(codes) do assert.is_string(C.NAMES[c], c) end
     end)
 end)
+
+-- Up to 1.0.9 screen.lua fetched the rates with verify = "none": anyone on
+-- the same Wi-Fi could answer in the ECB's place (audit 2026-12-08). The
+-- request now goes through tls.lua.
+describe("currency.fetch", function()
+    local C = require("currency")
+    local TLS = dofile(DIR .. "tls.lua")
+    local ltn12 = { sink = { table = function(t)
+        return function(chunk) if chunk then t[#t + 1] = chunk end; return 1 end
+    end } }
+    -- LuaSec checks host names itself in this stand-in (no hook needed).
+    local function https(reply)
+        local h = { calls = {} }
+        h.request = function(req)
+            h.calls[#h.calls + 1] = req
+            return reply(req)
+        end
+        return h
+    end
+    local function fetch(h)
+        local ssl_mod = package.loaded.ssl
+        package.loaded.ssl = { checkhostname = function() end }
+        local r = { C.fetch{ https = h, ltn12 = ltn12, tls = TLS } }
+        package.loaded.ssl = ssl_mod
+        return r[1], r[2], r[3]
+    end
+
+    it("asks the ECB with certificate checks, never verify = none", function()
+        local h = https(function(req) req.sink("<xml/>"); return 1, 200 end)
+        local body = fetch(h)
+        assert.equal("<xml/>", body)
+        assert.equal(1, #h.calls)
+        assert.equal(C.URL, h.calls[1].url)
+        assert.are_not.equal("none", h.calls[1].verify)
+        if TLS.caFile() then assert.equal("peer", h.calls[1].verify) end
+    end)
+
+    it("turns a refused certificate into a message with a date and time hint", function()
+        local h = https(function() return nil, "certificate verify failed" end)
+        local body, err, secure = fetch(h)
+        assert.is_nil(body)
+        assert.is_true(secure)
+        assert.truthy(err:find("date and time", 1, true))
+        h = https(function() error("hostname does not match certificate", 0) end)
+        body, err, secure = fetch(h)
+        assert.is_true(secure)
+        assert.truthy(err:find("not the one expected", 1, true))
+    end)
+
+    it("keeps other errors as they are", function()
+        local body, err, secure = fetch(https(function() return nil, "timeout" end))
+        assert.is_nil(body); assert.equal("timeout", err); assert.is_nil(secure)
+        body, err = fetch(https(function() return 1, 503 end))
+        assert.is_nil(body); assert.equal("HTTP 503", err)
+    end)
+
+    it("is the only way screen.lua downloads: no verify = none left", function()
+        local f = assert(io.open(DIR .. "screen.lua")); local s = f:read("*a"); f:close()
+        assert.is_nil(s:find('verify%s*=%s*"none"'))
+        assert.truthy(s:find("Currency.fetch", 1, true))
+    end)
+
+    it("only allows the host Currency.URL points at", function()
+        assert.is_true(TLS.allowedUrl(C.URL))
+    end)
+end)

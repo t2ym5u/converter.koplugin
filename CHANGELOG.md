@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.10] - 2026-12-09
+
+### Security
+- Exchange rates are downloaded with the server's certificate and host name
+  checked against KOReader's CA list, and only from the ECB's address
+  (tls.lua, a copy of Plugin Manager's). Up to 1.0.9 the request skipped
+  every check (verify = "none"), so another network could hand out made-up
+  rates (audit 2026-12-08).
+- A refused certificate now says so, with a hint to check the reader's date
+  and time, and keeps the rates already loaded.
+
+### Changed
+- Picks up game-common 1.23.0: timers and play time stop while the reader
+  sleeps, and a saved game that can no longer be read offers to start a new
+  one instead of keeping the game from opening.
+
+
 ## [1.0.9] - 2026-12-09
 
 ### Changed

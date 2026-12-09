@@ -925,24 +925,14 @@ end
 -- Exchange rates
 -- ---------------------------------------------------------------------------
 
-local function fetchUrl(url)
+-- The ECB feed, through tls.lua (certificates and host name checked).
+local function fetchRates(Currency)
     local ok1, https = pcall(require, "ssl.https")
     local ok2, ltn12 = pcall(require, "ltn12")
     if not ok1 or not ok2 then return nil, "no https" end
     local ok3, su = pcall(require, "socketutil")
-    if not ok3 or type(su) ~= "table" or not su.set_timeout then su = nil end
-    local chunks = {}
-    if su then su:set_timeout(10, 30) end
-    local ok, result, status = pcall(https.request, {
-        url      = url,
-        sink     = su and su.table_sink and su.table_sink(chunks) or ltn12.sink.table(chunks),
-        verify   = "none",
-        protocol = "tlsv1_2",
-    })
-    if su then su:reset_timeout() end
-    if not ok then return nil, tostring(result) end
-    if not result or status ~= 200 then return nil, "HTTP " .. tostring(status or "?") end
-    return table.concat(chunks)
+    return Currency.fetch{ https = https, ltn12 = ltn12, tls = lrequire("tls"),
+                           socketutil = ok3 and su or nil }
 end
 
 function ConverterScreen:doUpdateRates()
@@ -954,8 +944,14 @@ function ConverterScreen:doUpdateRates()
     local msg = InfoMessage:new{ text = _("Downloading exchange rates…"), dismissable = false }
     UIManager:show(msg)
     UIManager:forceRePaint()
-    local body, err = fetchUrl(cat.Currency.URL)
+    local body, err, secure = fetchRates(cat.Currency)
     UIManager:close(msg)
+    if secure then
+        -- A refused certificate: say so plainly (often the reader's clock).
+        self:showMessage(_(err) .. "\n\n" .. T(_("Still using the exchange rates of %1."),
+            self:formatDate(self._rates.date)), 8)
+        return
+    end
     local t, perr
     if body then t, perr = cat.Currency.parse(body) end
     if not t then

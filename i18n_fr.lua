@@ -69,7 +69,26 @@ return {
         t("Impossible de mettre à jour les cours (%1). Les cours du %2 restent utilisés.",
           "No se pudieron actualizar los tipos (%1). Se siguen usando los del %2.",
           "Wechselkurse konnten nicht aktualisiert werden (%1). Es gelten weiter die vom %2."),
-    ["Exchange rates of %1 loaded."] = t("Cours du %1 chargés.", "Tipos del %1 cargados.", "Kurse vom %1 geladen."),
+    ["Still using the exchange rates of %1."] =
+        t("Les cours du %1 restent utilisés.", "Se siguen usando los tipos del %1.", "Es gelten weiter die Kurse vom %1."),
+    -- tls.lua (TLS.describe), same translations as Plugin Manager's
+    ["This address is not one this plugin downloads from."] =
+        t("Cette extension ne télécharge pas depuis cette adresse.",
+          "Esta extensión no descarga desde esta dirección.",
+          "Von dieser Adresse lädt diese Erweiterung nicht herunter."),
+    ["Secure connection refused: the server is not the one expected. Another network may be answering in its place."] =
+        t("Connexion sécurisée refusée : le serveur n'est pas celui attendu. Un autre réseau répond peut-être à sa place.",
+          "Conexión segura rechazada: el servidor no es el esperado. Puede que otra red esté respondiendo en su lugar.",
+          "Sichere Verbindung abgelehnt: Der Server ist nicht der erwartete. Möglicherweise antwortet ein anderes Netzwerk an seiner Stelle."),
+    ["Secure connection refused: the server's certificate could not be checked. Check the reader's date and time, then try again."] =
+        t("Connexion sécurisée refusée : le certificat du serveur n'a pas pu être vérifié. Vérifiez la date et l'heure de la liseuse, puis réessayez.",
+          "Conexión segura rechazada: no se pudo comprobar el certificado del servidor. Compruebe la fecha y la hora del lector y vuelva a intentarlo.",
+          "Sichere Verbindung abgelehnt: Das Zertifikat des Servers konnte nicht geprüft werden. Prüfen Sie Datum und Uhrzeit des Readers und versuchen Sie es erneut."),
+    ["Secure connections cannot be checked on this KOReader version."] =
+        t("Cette version de KOReader ne permet pas de vérifier les connexions sécurisées.",
+          "Esta versión de KOReader no permite comprobar las conexiones seguras.",
+          "Diese KOReader-Version kann sichere Verbindungen nicht prüfen."),
+    ["Exchange rates of %1 loaded."] =t("Cours du %1 chargés.", "Tipos del %1 cargados.", "Kurse vom %1 geladen."),
     ["Help"] = t("Aide", "Ayuda", "Hilfe"),
     ["%1: %2 → %3"] = t("%1 : %2 → %3", "%1: %2 → %3", "%1: %2 → %3"),
     ["%1: %2 %3 → %4"] = t("%1 : %2 %3 → %4", "%1: %2 %3 → %4", "%1: %2 %3 → %4"),

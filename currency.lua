@@ -1,8 +1,8 @@
 -- currency.lua -- euro foreign exchange reference rates of the ECB.
 --
--- Pure Lua, specced in test_currency_spec.lua. Downloading is main.lua's job
--- (it needs KOReader's network stack); this module parses, stores and
--- converts.
+-- Pure Lua, specced in test_currency_spec.lua. This module parses, stores
+-- and converts; Currency.fetch downloads, with KOReader's network modules
+-- and tls.lua passed in by screen.lua.
 --
 -- Source: European Central Bank, euro foreign exchange reference rates,
 -- https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml -- one
@@ -113,6 +113,33 @@ function Currency.codes(rates)
     table.sort(rest)
     for _i, c in ipairs(rest) do out[#out + 1] = c end
     return out
+end
+
+-- Downloads Currency.URL. deps = { https = ssl.https, ltn12 = ltn12,
+-- tls = tls.lua, socketutil = KOReader's socketutil (optional) }.
+-- Certificates are checked (tls.lua): up to 1.0.9 this request passed
+-- verify = "none". Returns the body, or nil, an error, and true when the
+-- error is a refused secure connection (the error is then tls.describe's
+-- message key, to translate).
+function Currency.fetch(deps)
+    local https, ltn12, TLS, su = deps.https, deps.ltn12, deps.tls, deps.socketutil
+    if not https or not ltn12 or not TLS then return nil, "no https" end
+    if type(su) ~= "table" or not su.set_timeout then su = nil end
+    local chunks = {}
+    if su then su:set_timeout(10, 30) end
+    local ok, result, status = pcall(TLS.request, https, {
+        url  = Currency.URL,
+        sink = su and su.table_sink and su.table_sink(chunks) or ltn12.sink.table(chunks),
+    })
+    if su then su:reset_timeout() end
+    if not ok then status = result; result = nil end
+    if not result then
+        local secure = TLS.describe(status)
+        if secure then return nil, secure, true end
+        return nil, tostring(status)
+    end
+    if status ~= 200 then return nil, "HTTP " .. tostring(status or "?") end
+    return table.concat(chunks)
 end
 
 return Currency
